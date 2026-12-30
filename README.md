@@ -1,42 +1,43 @@
-<div align="center">
-  <h1>GroundedCheck</h1>
-  <p><strong>Verify AI answers. Trace evidence. Make informed review decisions.</strong></p>
-  <img src="docs/banner.svg" alt="GroundedCheck | Claim-level AI answer verification" width="100%">
-  <p><a href="docs/GroundedCheck-Manager.pptx"><strong>Manager presentation</strong></a> · <a href="#quick-start">Run the checker</a> · <a href="docs/results.md">Test report</a> · <a href="docs/architecture.md">Architecture</a> · <a href="mailto:fardinawati82@gmail.com?subject=GroundedCheck%20premium%20demo"><strong>Request premium access</strong></a></p>
-</div>
+[![GroundedCheck — Check every claim against its source. Premium synthetic evaluation, 28 of 30 classifications correct.](overview-card.svg)](#testing-and-evaluation)
+
+![Python](https://img.shields.io/badge/Python-244C78?style=flat&logo=python&logoColor=white) ![unittest](https://img.shields.io/badge/unittest-00796B?style=flat) ![JavaScript](https://img.shields.io/badge/JavaScript-725319?style=flat&logo=javascript&logoColor=white) ![CSS](https://img.shields.io/badge/CSS-5C4BA4?style=flat&logo=css&logoColor=white) ![HTML](https://img.shields.io/badge/HTML-AE4326?style=flat&logo=html5&logoColor=white)
+
+**A 30-day return policy does not promise 30 days for exchanges.** GroundedCheck helps reviewers spot that difference before an AI-generated reply reaches a customer. It checks each claim against the supplied reference, explains its verdict and shows the relevant passage when available.
+
+[Try the example](#see-it-in-action) · [Run the CLI](#quick-start) · [Architecture](#architecture-and-engineering-decisions) · [Compare editions](#public-assignment-vs-groundedcheck-premium) · [Gallery](#premium-product-gallery) · [Test results](#testing-and-evaluation) · [Presentation](#presentation-and-access)
+
+[![GroundedCheck Premium on desktop reviewing four policy claims with two supported, one contradicted and one unsupported](docs/light.jpg)](docs/light.jpg)
+
+*Premium desktop review. The [public Python checker](groundedcheck.py) runs the same example in your terminal without an API key.*
 
 ## The problem
 
-AI assistants can produce fluent answers that contain incorrect policy details, fabricated fees or unsupported promises. GroundedCheck is a claim-level review tool designed to help teams identify these issues before sending an answer to a customer. It compares each statement against the reference supplied by the reviewer.
-
-![Actual premium desktop interface](docs/light.jpg)
+A support agent reviewing a fluent draft has to find every promise, locate its source and decide which details need correction. A single score can hide an expensive mistake.
 
 ### What it does
 
-- Accept a reference document excerpt and AI-generated answer.
-- Separate the answer into short claims.
-- Provide a verdict, explanation and matching evidence for each claim.
-- Distinguish supported, contradicted and unsupported statements.
-- Calculate the share of claims supported by the reference.
-- Let a human reviewer decide what to keep, correct or investigate.
+GroundedCheck separates the draft into short claims. For each claim, a reviewer can **keep** a supported statement, **correct** a direct conflict or **investigate** missing evidence. The reviewer decides what to send.
 
 ## See it in action
 
-**Reference**  
-Customers may return items within 30 days. Refunds are processed within 5 business days. The exchange window is 14 days.
+> Customers may return items within 30 days. Refunds are processed within 5 business days. The exchange window is 14 days.
 
-| AI answer | Verdict | Evidence / action |
+| AI-generated claim | Verdict | Review decision |
 |---|---|---|
-| Items can be returned within 30 days. | 🟢 Supported | Returns within 30 days |
-| Refunds are issued within 5 business days. | 🟢 Supported | Refunds within 5 business days |
-| The exchange window is 30 days. | 🔴 Contradicted | The exchange window is 14 days |
-| Return shipping is free. | 🟠 Unsupported | The reference does not establish the fee |
+| Items can be returned within 30 days. | 🟢 Supported | Keep the 30-day return window. |
+| Refunds are issued within 5 business days. | 🟢 Supported | Keep the five-business-day processing time. |
+| The exchange window is 30 days. | 🔴 Contradicted | Correct the exchange window to 14 days. |
+| Return shipping is free. | 🟠 Unsupported | Check the shipping policy before promising a free return. |
 
-**Result — 50% grounded (2/4 claims supported).** Unsupported does not mean a claim is false in the real world. It means support could not be established from this reference.
+**2 of 4 claims supported · 50% grounded.** The score weights all claims equally. An unsupported claim may be true elsewhere. Here, the checker lacks enough evidence to approve it.
+
+**After review** · Correct the exchange window and remove the shipping promise. The remaining three claims now match the reference.
+
+> Items can be returned within 30 days. The exchange window is 14 days. Refunds are issued within 5 business days.
 
 ## Quick start
 
-This repository contains a standalone, executable Python baseline, examples, tests and documentation. It requires Python 3.10+ and no external packages, API key or model download.
+Use Python 3.10 or later. The public checker runs locally with the standard library. No package installation, model download or account is required.
 
 ```bash
 git clone https://github.com/Faradin94/GroundedCheck.git
@@ -45,120 +46,136 @@ python groundedcheck.py
 python -m unittest -v
 ```
 
-Check your own inputs from a terminal.
+The first command inside the repository runs [five examples](examples.json), starting with the policy above. Try a changed amount with JSON output.
 
 ```bash
 python groundedcheck.py --reference "Revenue was ₹50 crore." --answer "Revenue was ₹100 crore." --json
 ```
 
-For text files use `--reference-file policy.txt --answer-file answer.txt --json`. On Windows, use `py -3` if the `python` command is unavailable.
+The verdict is `contradicted`. The reason reads “The answer gives 100 where the reference gives 50.” The evidence preserves the source wording and currency.
+
+For your own UTF-8 files, run `python groundedcheck.py --reference-file policy.txt --answer-file answer.txt --json`. On Windows, try `py -3` if `python` is unavailable. Supply both inputs together. The CLI exits with status 2 for input errors and 0 for a completed check, even if a claim needs correction. Inspect `claims[].verdict` when integrating with another tool.
 
 ## Architecture and engineering decisions
 
 ```mermaid
-flowchart LR
-    R[Reference] --> N[Split and normalize]
-    A[AI answer] --> N
-    N --> M[Compare each claim with individual passages]
-    M --> V[Verdict and evidence]
-    V --> S[Summary and review]
+flowchart TD
+    R["Reference passages"] --> M["Compare ordered tokens"]
+    A["Answer claims"] --> M
+    M --> D{"Evidence for each claim"}
+    D -->|Match only| S["Supported"]
+    D -->|Direct conflict only| C["Contradicted"]
+    D -->|Neither or both| U["Unsupported"]
+    S --> O["Report reasons, evidence and supported share"]
+    C --> O
+    U --> O
 ```
 
-The public baseline uses deterministic rules, ordered token comparison, decimal normalization and narrow checks for numeric differences and explicit negation. It retains original evidence and avoids combining unrelated passages. The premium edition extends the rules and provides a responsive review interface with a local Python HTTP service.
+The public engine uses deterministic rules. No trained model is involved. A reviewer can trace each verdict through [five Python functions](docs/architecture.md) and inspect the original wording.
 
-| Technology | Use |
-|---|---|
-| Python standard library | Claim extraction, comparison, CLI, validation and JSON reports |
-| Regular expressions, Unicode and Decimal | Text processing and numerical comparisons |
-| unittest | Reproducible functional and regression tests |
-| HTML, CSS, JavaScript (premium) | Responsive interface, evidence selection, theme and reports |
-| Python HTTP service (premium) | Local analysis requests and response handling |
-| Git and GitHub | Source review, project documentation and version history |
-| Codex | AI-assisted implementation, debugging and test generation |
+| Engineering choice | What it prevents | Trade-off |
+|---|---|---|
+| Compare one passage at a time | Combining “shipping is free” with “pickup is available” to approve free pickup | Evidence spread across sentences can be missed. |
+| Preserve token order | Treating “Alex pays Tara” and “Tara pays Alex” as equivalent | Unfamiliar paraphrases often need review. |
+| Normalize decimals and retain currency symbols | Treating ₹2.50 and ₹2.5 as different amounts | The checker cannot convert currencies or units. |
+| Limit conflicts to narrow number changes and explicit negation | Treating every change in a conditional or bounded statement as a contradiction | Implicit conflicts can pass through to manual review. |
+| Defer when evidence both matches and conflicts | Silently choosing one of two inconsistent passages | A human must decide which version applies. |
 
-The checker does not run a trained language model. This makes observed decisions reproducible and easy to inspect, with a trade-off in semantic coverage. [Read the architecture and limitations](docs/architecture.md).
+**A reproducible failure case.** With “Plan 1 is free” as the reference, the baseline calls “Plan 2 is free” a contradiction. The changed number identifies a different plan. Both could be free. A useful next test would separate identifiers from amounts before comparing numbers.
+
+### Technology choices
+
+| Component | Technology | Why it fits |
+|---|---|---|
+| Public CLI | Python, `argparse`, JSON | Run examples interactively or consume individual claims in a script. |
+| Matching | Regular expressions, Unicode normalization, `Decimal` | Keep amounts comparable and rules inspectable. Two explicit return-policy rewrites handle the example paraphrases. |
+| Regression testing | `unittest` and subprocess checks | Exercise both comparison logic and terminal behavior. |
+| Premium review | HTML, CSS, JavaScript and a local Python HTTP service | Highlight evidence using source positions, filter verdicts and export reports. |
+
+Each claim is compared with each passage. This works best on short excerpts. A large document collection would need a retrieval stage and separate checks for missing evidence. [Explore the design and Python usage example](docs/architecture.md).
 
 ## Public assignment vs. GroundedCheck Premium
 
-The public assignment is a self-contained, runnable baseline for technical evaluation. GroundedCheck Premium extends the claim-verification approach with additional grounding rules and an interactive review experience.
-
 | Component | Public assignment | Premium application |
 |---|---|---|
-| Interface | Python CLI | Responsive, iOS-inspired web interface |
-| Backend | Python | Local Python HTTP service in the portable edition |
+| Interface | Python CLI | Responsive web interface with light and dark themes |
+| Backend | Local Python process | Local Python HTTP service in the portable edition |
 | Engine | Deterministic baseline | Extended deterministic grounding rules |
-| Output | Text or JSON | Visual results, evidence inspection and report exports |
+| Output | Text or JSON | Visual results and downloadable reports |
 | Technologies | Python standard library | HTML, CSS, JavaScript and Python |
-| Evidence review | Original source excerpts | Interactive source selection and verdict filtering |
-| User experience | Terminal-based workflow | Desktop, tablet and mobile layouts with light and dark modes |
-| Automated testing | 18/18 passing tests | 63/63 passing tests in the portable edition |
-| Availability | Public GitHub repository | Private premium source and restricted hosted demo |
+| Evidence review | Original source excerpts | Interactive selection and verdict filtering |
+| User experience | Terminal workflow | Desktop, tablet and mobile layouts |
+| Automated testing | 18/18 public tests passed | 63/63 portable edition tests passed |
+| Availability | Public code, examples and tests | Private premium source and restricted demonstration |
 
-The premium implementation also completed 100 successful local HTTP requests and achieved 28/30 correct classifications (93.33%) on a small internal synthetic evaluation. See the [test report](docs/results.md) for scope, failure cases and limitations.
-
-**[Request a live premium walkthrough or source access](mailto:fardinawati82@gmail.com?subject=GroundedCheck%20premium%20demo)** — contact Fardin Awati to discuss the full application, access or integration opportunities.
+**Handling review data.** The public checker runs offline. Use fictional or de-identified inputs for demonstrations. Shell history can retain pasted arguments, and premium reports include the reference and draft. Check exported files before sharing them.
 
 ## Premium product gallery
 
-Actual screenshots from the running premium application. The mobile and tablet views were captured at simulated browser viewport sizes.
+These screenshots show the running premium application. Select any image to inspect the full capture. Phone and tablet layouts use simulated browser viewports.
 
 ### Desktop · dark mode and evidence review
 
-![Premium desktop dark mode](docs/dark.jpg)
+[![Dark desktop view of the claim checker with evidence review](docs/dark.jpg)](docs/dark.jpg)
 
 ### Mobile · custom input and claim evidence
 
-<div align="center">
-  <img src="docs/phone-entry.jpg" alt="Mobile custom input at 390 pixels" width="38%">
-  <img src="docs/phone-source.jpg" alt="Mobile contradiction and reference evidence" width="38%">
-</div>
+<p align="center">
+  <a href="docs/phone-entry.jpg"><img src="docs/phone-entry.jpg" alt="Enter a reference and a draft at a 390-pixel phone width" width="38%"></a>
+  <a href="docs/phone-source.jpg"><img src="docs/phone-source.jpg" alt="Inspect a contradiction and its source on a phone" width="38%"></a>
+</p>
 
 ### Tablet · analysis and report export
 
-<div align="center">
-  <img src="docs/tablet-review.jpg" alt="Tablet analysis and results" width="48%">
-  <img src="docs/tablet-export.jpg" alt="Tablet report export dialog" width="48%">
-</div>
+<p align="center">
+  <a href="docs/tablet-review.jpg"><img src="docs/tablet-review.jpg" alt="Review claim results in the tablet layout" width="48%"></a>
+  <a href="docs/tablet-export.jpg"><img src="docs/tablet-export.jpg" alt="Choose a report export in the tablet layout" width="48%"></a>
+</p>
 
 ## Testing and evaluation
 
-| Scope | Observed result |
-|---|---|
-| Public Python baseline | **18/18 automated tests passed** |
-| Private portable premium release | **63/63 automated tests passed** |
-| Premium local HTTP smoke test | **100/100 requests succeeded** |
-| Premium labelled synthetic evaluation | **28/30 correct (93.33% accuracy)** |
-| Premium responsive layout check | **7 browser viewport sizes** |
+| Check | Result | Scope |
+|---|---|---|
+| Public regression suite | **18 passed · 0 failed** | [Runnable tests](test_groundedcheck.py) including five examples with eight claims, edge cases, input validation and CLI output |
+| Premium regression suite | **63 passed · 0 failed** | Private portable edition on Linux |
+| Premium HTTP smoke test | **100 succeeded · 0 failed** | Sequential local requests on one machine |
+| Premium classification exercise | **28 correct · 2 missed** | 30 synthetic claims, ten per class |
+| Premium layout review | **7 viewport sizes** | Browser simulations from 320 × 568 to 1920 × 1080 |
 
-The public suite is runnable directly from this repository. The premium results come from the separate private portable implementation. Its 30-case synthetic evaluation was authored within the project and is too small to establish production accuracy. Two cases were missed and no contradicted or unsupported labels were incorrectly approved on that particular set. [Full test evidence, confusion matrix, failure cases and limitations](docs/results.md).
+The private evaluation matched **93.33%** of the project’s own labels. It missed an equivalent office-hours phrase and an implicit conflict between online-only and in-person-only workshops. Both went to review. None of the 20 contradicted or unsupported examples were approved in this small set.
+
+The public tests reproduce the baseline only. The premium figures come from the [separate test report and confusion matrix](docs/results.md). The synthetic sample cannot establish production accuracy or service capacity.
 
 ## Industry applications
 
-| Team | Example application |
+| Team | Example review |
 |---|---|
-| Customer service | Check AI responses against approved return, exchange and refund policies |
-| HR and internal knowledge | Review chatbot answers on employee policy |
-| SaaS and IT support | Verify stated service commitments and product details |
-| AI quality and RAG teams | Evaluate whether generated claims have support in retrieved text |
-| Compliance review | Flag potentially unsupported statements for qualified human review |
+| Customer service | Correct a return or exchange promise before sending a reply. |
+| HR and internal knowledge | Check employee policy answers against a supplied handbook excerpt. |
+| SaaS and IT support | Verify a support commitment against a service agreement. |
+| AI quality and RAG teams | Inspect whether a generated claim has evidence in retrieved passages. |
+| Compliance review | Route a potentially unsupported assertion to a qualified reviewer. |
 
-These are proposed uses for a pilot. No production customer deployment or measured business savings are claimed.
+These are proposed pilot uses. Reviewers still need to confirm that a source is authoritative, complete and current.
 
 ## Next steps
 
-- Expand the evaluation with independent human labels and holdout data.
-- Compare a semantic matcher with the rule-based baseline.
-- Track false approvals, missed paraphrases, latency and reviewer effort.
-- Pilot the review step on de-identified customer support drafts.
+- Collect independent human labels and reserve unseen policy examples for evaluation.
+- Compare semantic matching with the current rules on the same claims.
+- Track false approvals, missed paraphrases, latency and reviewer effort on de-identified drafts.
 
 ## Presentation and access
 
-[Download the 10-slide manager presentation (PowerPoint)](docs/GroundedCheck-Manager.pptx) — business problem, actual UI, technical design, evaluation and pilot plan.
+[**Download the 10-slide manager presentation**](docs/GroundedCheck-Manager.pptx) · [**Request a premium walkthrough or source access**](mailto:fardinawati82@gmail.com?subject=GroundedCheck%20premium%20demo)
 
-The [hosted premium demo](https://groundedcheck-fardin.fardin-awati-5331.chatgpt.site) is restricted to authorized access. Contact **Fardin Awati** for a guided live walkthrough, access or integration discussion.
+The presentation covers the business problem, interface, technical design, evaluation and pilot plan. The hosted demonstration requires authorization. Contact Fardin Awati to discuss access or integration.
 
-**[Request premium demo or source access](mailto:fardinawati82@gmail.com?subject=GroundedCheck%20premium%20demo)**
+The premium interface, extended engine and deployment files remain private. Public files can be viewed, cloned or downloaded. This repository grants no open-source license.
 
-The premium interface, extended engine and deployment files remain private and are not included in this repository. The public baseline is intentionally a smaller independent implementation for review and experimentation. Public GitHub content can be viewed, cloned or downloaded. Copyright © 2026 Fardin Awati. No open-source license is granted by this repository.
+Codex assisted with implementation, interface design, debugging, testing and documentation.
 
-Development disclosure — Codex assisted implementation, UI development, documentation and testing. The project demonstrates a working approach to claim-level verification, evidence attribution, test design and limitations.
+---
+
+[Fardin Awati](https://github.com/Faradin94) · Applied AI engineering · India · [LinkedIn](https://www.linkedin.com/in/mr-fardin-a-47b167175) · [Discuss GroundedCheck](mailto:fardinawati82@gmail.com?subject=GroundedCheck%20walkthrough)
+
+<sub>© 2026 Fardin Awati. Third-party materials retain their original licenses.</sub>
