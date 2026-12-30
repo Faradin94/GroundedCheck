@@ -78,6 +78,26 @@ The public baseline uses deterministic rules, ordered token comparison, decimal 
 
 The checker does not run a trained language model. This makes observed decisions reproducible and easy to inspect, with a trade-off in semantic coverage. [Read the architecture and limitations](docs/architecture.md).
 
+## Public assignment vs. GroundedCheck Premium
+
+The public assignment is a self-contained, runnable baseline for technical evaluation. GroundedCheck Premium extends the claim-verification approach with additional grounding rules and an interactive review experience.
+
+| Component | Public assignment | Premium application |
+|---|---|---|
+| Interface | Python CLI | Responsive, iOS-inspired web interface |
+| Backend | Python | Local Python HTTP service in the portable edition |
+| Engine | Deterministic baseline | Extended deterministic grounding rules |
+| Output | Text or JSON | Visual results, evidence inspection and report exports |
+| Technologies | Python standard library | HTML, CSS, JavaScript and Python |
+| Evidence review | Original source excerpts | Interactive source selection and verdict filtering |
+| User experience | Terminal-based workflow | Desktop, tablet and mobile layouts with light and dark modes |
+| Automated testing | 18/18 passing tests | 63/63 passing tests in the portable edition |
+| Availability | Public GitHub repository | Private premium source and restricted hosted demo |
+
+The premium implementation also completed 100 successful local HTTP requests and achieved 28/30 correct classifications (93.33%) on a small internal synthetic evaluation. See the [test report](docs/results.md) for scope, failure cases and limitations.
+
+**[Request a live premium walkthrough or source access](mailto:fardinawati82@gmail.com?subject=GroundedCheck%20premium%20demo)** — contact Fardin Awati to discuss the full application, access or integration opportunities.
+
 ## Premium product gallery
 
 Actual screenshots from the running premium application. The mobile and tablet views were captured at simulated browser viewport sizes.
