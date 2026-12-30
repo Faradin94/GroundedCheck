@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="282" viewBox="0 0 1200 282">
+<defs><linearGradient id="b"><stop stop-color="#0c1c39"/><stop offset="1" stop-color="#244d96"/></linearGradient></defs>
+<rect width="1200" height="282" rx="24" fill="url(#b)"/>
+<circle cx="1050" cy="140" r="102" fill="none" stroke="#608fda" stroke-width="2" opacity=".45"/>
+<circle cx="1050" cy="140" r="67" fill="#3168da"/>
+<path d="M1018 139l23 24 45-51" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="64" y="84" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#8ccaff" letter-spacing="3">AI ANSWER QUALITY  •  EVIDENCE REVIEW</text>
+<text x="64" y="164" font-family="Arial, sans-serif" font-size="66" font-weight="bold" fill="#fff">GroundedCheck</text>
+<text x="64" y="221" font-family="Arial, sans-serif" font-size="25" fill="#dceaff">Python  /  Claim-level verdicts  /  Reproducible testing</text>
+</svg>
