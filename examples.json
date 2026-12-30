@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Return policy",
+    "reference": "Customers may return items within 30 days. Refunds are processed within 5 business days. The exchange window is 14 days.",
+    "answer": "Items can be returned within 30 days. Refunds are issued within 5 business days. The exchange window is 30 days. Return shipping is free.",
+    "expected": ["supported", "supported", "contradicted", "unsupported"]
+  },
+  {
+    "name": "Support hours",
+    "reference": "Support is available on weekdays. The office is closed on Sundays.",
+    "answer": "Support is available on weekdays.",
+    "expected": ["supported"]
+  },
+  {
+    "name": "Pickup fee",
+    "reference": "The delivery fee is ₹80.",
+    "answer": "Pickup is free.",
+    "expected": ["unsupported"]
+  },
+  {
+    "name": "Subscription",
+    "reference": "Automatic renewal is not enabled.",
+    "answer": "Automatic renewal is enabled.",
+    "expected": ["contradicted"]
+  },
+  {
+    "name": "Revenue",
+    "reference": "Revenue was ₹50 crore.",
+    "answer": "Revenue was ₹100 crore.",
+    "expected": ["contradicted"]
+  }
+]
